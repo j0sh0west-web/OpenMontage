@@ -44,7 +44,7 @@ ASPECT_PRESETS = {
 
 class AutoReframe(BaseTool):
     name = "auto_reframe"
-    version = "0.1.1"
+    version = "0.2.0"
     tier = ToolTier.CORE
     capability = "video_post"
     provider = "ffmpeg"
@@ -56,7 +56,9 @@ class AutoReframe(BaseTool):
     install_instructions = (
         "FFmpeg is required. For face-tracked reframing, also install:\n"
         "pip install mediapipe opencv-python\n\n"
-        "Without MediaPipe/OpenCV, falls back to center-crop."
+        "Without MediaPipe/OpenCV, falls back to center-crop.\n"
+        "layout=auto/stacked (streamer clips) needs opencv-python-headless<5 "
+        "(OpenCV 5 dropped the Haar face detector used for webcam detection)."
     )
     agent_skills = ["ffmpeg"]
 
@@ -65,6 +67,8 @@ class AutoReframe(BaseTool):
         "face_tracked_crop",
         "smart_reframe",
         "center_crop",
+        "action_tracked_crop",
+        "stacked_webcam_gameplay",
     ]
 
     input_schema = {
@@ -109,6 +113,32 @@ class AutoReframe(BaseTool):
                 "default": 5,
                 "description": "Face detection sample rate (only used if no face_tracking_json)",
             },
+            "layout": {
+                "type": "string",
+                "enum": ["crop", "auto", "stacked"],
+                "default": "crop",
+                "description": (
+                    "crop = legacy face-tracked/centre crop. auto = stream-aware: "
+                    "stacks webcam over gameplay when a webcam overlay is detected, "
+                    "face-tracks full-camera shots, otherwise follows on-screen action. "
+                    "stacked = force webcam/gameplay stack (portrait target only). "
+                    "Use auto for Twitch/streamer/gameplay clips."
+                ),
+            },
+            "webcam_box": {
+                "type": "array",
+                "items": {"type": "integer"},
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Optional known webcam overlay [x, y, w, h] in source pixels (skips detection).",
+            },
+            "webcam_panel_ratio": {
+                "type": "number",
+                "default": 0.333,
+                "minimum": 0.2,
+                "maximum": 0.5,
+                "description": "Fraction of output height given to the webcam panel in stacked layout.",
+            },
             "codec": {"type": "string", "default": "libx264"},
             "crf": {"type": "integer", "default": 18},
         },
@@ -122,7 +152,7 @@ class AutoReframe(BaseTool):
     idempotency_key_fields = [
         "input_path", "target_aspect", "target_width", "target_height",
         "smoothing_window", "face_padding", "face_tracking_json", "sample_fps",
-        "codec", "crf",
+        "codec", "crf", "layout", "webcam_box", "webcam_panel_ratio",
     ]
     side_effects = ["writes reframed video to output_path"]
     user_visible_verification = [
@@ -159,6 +189,15 @@ class AutoReframe(BaseTool):
                 data={"message": "Source already matches target aspect ratio", "output": str(input_path)},
                 artifacts=[str(input_path)],
             )
+
+        layout = inputs.get("layout", "crop")
+        if needs_crop and layout in ("auto", "stacked") and src_sar == 1.0:
+            stream_result = self._stream_reframe(
+                inputs, input_path, src_w, src_h, target_w, target_h, out_w, out_h, start,
+            )
+            if stream_result is not None:
+                return stream_result
+            # Analysis unavailable (no OpenCV) -> fall through to legacy crop.
 
         # Get face tracking data
         face_data = self._get_face_data(inputs, input_path, src_fps) if needs_crop else []
@@ -223,6 +262,183 @@ class AutoReframe(BaseTool):
             artifacts=[str(output_path)],
             duration_seconds=round(elapsed, 2),
         )
+
+    # ------------------------------------------------------------------
+    # Stream-aware reframing (layout = auto | stacked)
+    # ------------------------------------------------------------------
+
+    def _stream_reframe(
+        self, inputs: dict[str, Any], input_path: Path,
+        src_w: int, src_h: int, crop_w: int, crop_h: int,
+        out_w: int, out_h: int, start: float,
+    ) -> ToolResult | None:
+        from tools.video import stream_layout as sl
+
+        analysis = sl.analyze(input_path, sample_fps=min(float(inputs.get("sample_fps", 5)), 6.0))
+        if analysis is None:
+            return None
+
+        layout = inputs.get("layout", "auto")
+        portrait = out_h > out_w
+        cam_box = None
+        if inputs.get("webcam_box"):
+            x, y, w, h = (int(v) for v in inputs["webcam_box"])
+            cam_box = (x, y, w, h)
+        elif analysis.has_webcam_overlay:
+            cam_box = "detect"
+
+        output_path = Path(inputs.get(
+            "output_path",
+            str(input_path.with_stem(f"{input_path.stem}_{inputs.get('target_aspect', 'portrait')}")),
+        ))
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        codec, crf = inputs.get("codec", "libx264"), inputs.get("crf", 18)
+        notes: list[str] = []
+
+        if portrait and cam_box is not None:
+            ratio = float(inputs.get("webcam_panel_ratio", 0.333))
+            cam_h = sl._even(out_h * ratio)
+            game_h = out_h - cam_h
+            if cam_box == "detect":
+                cam_box = sl.webcam_box(analysis, out_w / cam_h)
+            else:
+                cam_box = self._fit_box(cam_box, out_w / cam_h, src_w, src_h)
+            # Gameplay panel: largest window of the panel's aspect, action-tracked,
+            # ignoring motion inside the webcam overlay.
+            g_ratio = out_w / game_h
+            g_h = src_h
+            g_w = sl._even(min(src_w, g_h * g_ratio))
+            if g_w == src_w:
+                g_h = sl._even(src_w / g_ratio)
+            ts, xs, ys = sl.action_track(analysis, g_w, g_h, exclude=cam_box)
+            result = self._render_stacked(
+                input_path, output_path, cam_box, (g_w, g_h), ts, xs, ys,
+                out_w, cam_h, game_h, codec, crf,
+            )
+            method = "stacked_webcam_gameplay"
+            details = {
+                "webcam_box": list(cam_box),
+                "gameplay_crop": f"{g_w}x{g_h}",
+                "panels": f"{out_w}x{cam_h} over {out_w}x{game_h}",
+            }
+        else:
+            if layout == "stacked":
+                notes.append("no webcam overlay found; used action-tracked crop")
+            face_dominant = analysis.face_hit_rate >= 0.6 and not analysis.has_webcam_overlay
+            if face_dominant:
+                face_data = self._get_face_data(inputs, input_path, 30.0)
+                if face_data:
+                    return None  # full-camera shot: legacy face-tracked path is best
+            ts, xs, ys = sl.action_track(analysis, crop_w, crop_h)
+            result = self._render_tracked_crop(
+                input_path, output_path, ts, xs, ys, crop_w, crop_h, out_w, out_h, codec, crf,
+            )
+            method = "action_tracked"
+            details = {"crop_resolution": f"{crop_w}x{crop_h}", "keyframes": len(xs)}
+
+        if not result.success:
+            return result
+        data = {
+            "input": str(input_path),
+            "output": str(output_path),
+            "source_resolution": f"{src_w}x{src_h}",
+            "output_resolution": f"{out_w}x{out_h}",
+            "method": method,
+            "layout": layout,
+            "target_aspect": inputs.get("target_aspect", "portrait"),
+            **details,
+        }
+        if notes:
+            data["notes"] = notes
+        return ToolResult(
+            success=True, data=data, artifacts=[str(output_path)],
+            duration_seconds=round(time.time() - start, 2),
+        )
+
+    @staticmethod
+    def _fit_box(box, aspect: float, src_w: int, src_h: int) -> tuple[int, int, int, int]:
+        """Expand a user-supplied webcam box to the panel aspect (no distortion)."""
+        x, y, w, h = box
+        cx, cy = x + w / 2, y + h / 2
+        if w / h < aspect:
+            w = h * aspect
+        else:
+            h = w / aspect
+        w, h = min(w, src_w), min(h, src_h)
+        if w / h > aspect + 1e-3:
+            w = h * aspect
+        elif w / h < aspect - 1e-3:
+            h = w / aspect
+        x = min(max(0, cx - w / 2), src_w - w)
+        y = min(max(0, cy - h / 2), src_h - h)
+        ev = lambda v: int(v) - (int(v) % 2)  # noqa: E731
+        return ev(x), ev(y), ev(w), ev(h)
+
+    @staticmethod
+    def _write_sendcmd(path: Path, target: str, ts: list[float], xs: list[int], ys: list[int]) -> str:
+        lines = [f"{t:.3f} [enter] {target} x {x}, [enter] {target} y {y};" for t, x, y in zip(ts, xs, ys)]
+        path.write_text("\n".join(lines), encoding="utf-8")
+        return str(path).replace("\\", "/").replace(":", "\\:")
+
+    def _encode_args(self, codec: str, crf: int) -> list[str]:
+        return [
+            "-c:v", codec, "-crf", str(crf), "-preset", "fast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        ]
+
+    def _render_tracked_crop(
+        self, input_path: Path, output_path: Path,
+        ts: list[float], xs: list[int], ys: list[int],
+        crop_w: int, crop_h: int, out_w: int, out_h: int, codec: str, crf: int,
+    ) -> ToolResult:
+        if len(xs) < 2:
+            return self._render_static_crop(
+                input_path, output_path, xs[0], ys[0], crop_w, crop_h, out_w, out_h, codec, crf,
+            )
+        cmd_file = output_path.with_suffix(".crop_cmds.txt")
+        try:
+            f = self._write_sendcmd(cmd_file, "crop@t", ts, xs, ys)
+            vf = (
+                f"sendcmd=f='{f}',crop@t={crop_w}:{crop_h}:{xs[0]}:{ys[0]},"
+                f"scale={out_w}:{out_h}:flags=lanczos,setsar=1"
+            )
+            cmd = ["ffmpeg", "-y", "-i", str(input_path), "-vf", vf,
+                   "-map", "0:v:0", "-map", "0:a?", *self._encode_args(codec, crf), str(output_path)]
+            self.run_command(cmd, timeout=900)
+        except Exception as e:
+            return ToolResult(success=False, error=f"FFmpeg tracked-crop render failed: {e}")
+        finally:
+            cmd_file.unlink(missing_ok=True)
+        return ToolResult(success=True)
+
+    def _render_stacked(
+        self, input_path: Path, output_path: Path,
+        cam: tuple[int, int, int, int], game_size: tuple[int, int],
+        ts: list[float], xs: list[int], ys: list[int],
+        out_w: int, cam_h: int, game_h: int, codec: str, crf: int,
+    ) -> ToolResult:
+        cx, cy, cw, ch = cam
+        gw, gh = game_size
+        cmd_file = output_path.with_suffix(".crop_cmds.txt")
+        try:
+            game_chain = f"crop@g={gw}:{gh}:{xs[0]}:{ys[0]}"
+            if len(xs) >= 2:
+                f = self._write_sendcmd(cmd_file, "crop@g", ts, xs, ys)
+                game_chain = f"sendcmd=f='{f}'," + game_chain
+            fc = (
+                "[0:v]split=2[c][g];"
+                f"[c]crop={cw}:{ch}:{cx}:{cy},scale={out_w}:{cam_h}:flags=lanczos,setsar=1[top];"
+                f"[g]{game_chain},scale={out_w}:{game_h}:flags=lanczos,setsar=1[bot];"
+                "[top][bot]vstack=inputs=2[v]"
+            )
+            cmd = ["ffmpeg", "-y", "-i", str(input_path), "-filter_complex", fc,
+                   "-map", "[v]", "-map", "0:a?", *self._encode_args(codec, crf), str(output_path)]
+            self.run_command(cmd, timeout=900)
+        except Exception as e:
+            return ToolResult(success=False, error=f"FFmpeg stacked render failed: {e}")
+        finally:
+            cmd_file.unlink(missing_ok=True)
+        return ToolResult(success=True)
 
     def _get_video_info(self, path: Path) -> tuple[int, int, float, float]:
         """Get encoded dimensions, FPS, and sample aspect ratio via ffprobe."""

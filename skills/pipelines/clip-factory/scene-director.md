@@ -25,7 +25,13 @@ Use:
 - `1:1` when speaker plus context both matter,
 - `16:9` when slides, demos, or multi-speaker width are essential.
 
-OpenMontage does not yet have first-class auto-reframe. If a vertical crop is weak, plan a safer aspect ratio instead of pretending the crop will work.
+For streamer / gameplay sources (Twitch etc.) plan `9:16` by default:
+
+1. Download with `video_downloader` `prefer_portrait: true`. If `data.native_portrait` is true (Dual Format / vertical clip), use it as-is.
+2. Otherwise run `auto_reframe` with `layout: "auto"` on each trimmed clip **before** captions/branding are burned. It stacks the webcam over action-tracked gameplay when a webcam overlay is found, face-tracks full-camera shots, and otherwise follows on-screen action. Pass `webcam_box: [x, y, w, h]` if a streamer's overlay is known. Output is 1080x1920, no bars, no distortion, duration and audio unchanged.
+3. Record the returned `method` in the scene plan and check one frame per clip; in stacked layout, place captions on the seam/gameplay panel, not over the face.
+
+For non-stream footage where a vertical crop is weak, plan a safer aspect ratio instead of pretending the crop will work.
 
 ### 2. Plan First-Second Composition
 

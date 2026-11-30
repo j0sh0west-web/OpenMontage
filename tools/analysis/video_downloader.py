@@ -83,6 +83,15 @@ class VideoDownloader(BaseTool):
                 "default": "720p",
                 "description": "Maximum video resolution (for analysis, 720p is sufficient)",
             },
+            "prefer_portrait": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "Prefer a native portrait (9:16) rendition when the source exposes one "
+                    "(e.g. Twitch Dual Format / vertical clips). Falls back to the normal "
+                    "landscape download; check data.native_portrait and reframe if false."
+                ),
+            },
             "max_duration_seconds": {
                 "type": "integer",
                 "default": 600,
@@ -117,7 +126,7 @@ class VideoDownloader(BaseTool):
         cpu_cores=1, ram_mb=512, vram_mb=0, disk_mb=2000,
         network_required=True,
     )
-    idempotency_key_fields = ["url", "format", "max_resolution"]
+    idempotency_key_fields = ["url", "format", "max_resolution", "prefer_portrait"]
     side_effects = ["downloads media files to output_dir"]
     resume_support_value = "from_start"
     user_visible_verification = [
@@ -148,6 +157,8 @@ class VideoDownloader(BaseTool):
             return "vimeo"
         if "twitter.com" in url_lower or "x.com" in url_lower:
             return "twitter"
+        if "twitch.tv" in url_lower:
+            return "twitch"
         return "other_url"
 
     def _extract_metadata(self, url: str) -> dict:
@@ -220,11 +231,16 @@ class VideoDownloader(BaseTool):
         video_path = None
         audio_path = None
         subtitle_path = None
+        native_portrait = False
 
         try:
             if dl_format == "video":
+                portrait_fmt = (
+                    self._native_portrait_format(url) if inputs.get("prefer_portrait") else None
+                )
+                native_portrait = portrait_fmt is not None
                 video_path, audio_path = self._download_video(
-                    url, output_dir, max_res
+                    url, output_dir, max_res, format_override=portrait_fmt
                 )
             elif dl_format == "audio_only":
                 audio_path = self._download_audio(url, output_dir)
@@ -250,13 +266,44 @@ class VideoDownloader(BaseTool):
                 "subtitle_path": subtitle_path,
                 "metadata": metadata,
                 "platform": platform,
+                "native_portrait": native_portrait,
             },
             artifacts=artifacts,
             duration_seconds=round(elapsed, 2),
         )
 
+    @staticmethod
+    def _pick_portrait_format(formats: list[dict]) -> str | None:
+        """Return the best format_id whose video is portrait (h > w), if any."""
+        portrait = [
+            f for f in formats or []
+            if f.get("vcodec") != "none"
+            and (f.get("width") or 0) > 0
+            and (f.get("height") or 0) > (f.get("width") or 0) * 1.5
+        ]
+        if not portrait:
+            return None
+        best = max(portrait, key=lambda f: ((f.get("height") or 0), (f.get("tbr") or 0)))
+        return best.get("format_id")
+
+    def _native_portrait_format(self, url: str) -> str | None:
+        """yt-dlp format selector for a native portrait rendition, or None."""
+        import yt_dlp
+
+        try:
+            with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as ydl:
+                info = ydl.extract_info(url, download=False) or {}
+        except Exception:
+            return None
+        fid = self._pick_portrait_format(info.get("formats") or [])
+        if fid is None:
+            # Whole source may already be vertical (e.g. a vertical-only clip).
+            w, h = info.get("width") or 0, info.get("height") or 0
+            return "bestvideo+bestaudio/best" if w and h > w * 1.5 else None
+        return f"{fid}+bestaudio/{fid}"
+
     def _download_video(
-        self, url: str, output_dir: Path, max_res: str
+        self, url: str, output_dir: Path, max_res: str, format_override: str | None = None
     ) -> tuple[str | None, str | None]:
         """Download video + extract audio track."""
         import yt_dlp
@@ -265,7 +312,8 @@ class VideoDownloader(BaseTool):
         video_out = str(output_dir / "reference_video.%(ext)s")
 
         ydl_opts = {
-            "format": f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best",
+            "format": format_override
+            or f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best",
             "merge_output_format": "mp4",
             "outtmpl": video_out,
             "noplaylist": True,
