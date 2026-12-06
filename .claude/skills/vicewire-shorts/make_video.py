@@ -209,20 +209,18 @@ def plan_segments(cfg, total, words, clip_lens, lumas, rng):
 
     # clip sequence
     def seq_gen():
-        if fast:
-            prev = list(order)
+        # first pass in the story's order, then a fresh shuffle every round so the
+        # clip order never repeats in a pattern (and never the same clip twice in a row)
+        prev = list(order)
+        yield from prev
+        while True:
+            for _ in range(50):
+                nxt = list(order)
+                rng.shuffle(nxt)
+                if len(nxt) < 2 or (nxt != prev and nxt[0] != prev[-1]):
+                    break
+            prev = nxt
             yield from prev
-            perms = []
-            import itertools
-            for p in itertools.permutations(order):
-                perms.append(list(p))
-            while True:
-                cand = [p for p in perms if p != prev and p[0] != prev[-1]]
-                prev = rng.choice(cand)
-                yield from prev
-        else:
-            while True:
-                yield from order
 
     # boundaries snapped to word starts for punchier cuts
     starts = [w["s"] for w in words]
@@ -263,7 +261,11 @@ def plan_segments(cfg, total, words, clip_lens, lumas, rng):
         cursors[c] = start + dur + 0.5
         if cursors[c] + 1.5 > L:
             cursors[c] = rng.uniform(0, 3)
-        segs.append({"clip": c, "t0": bounds[i], "t1": bounds[i + 1], "src": round(start, 3)})
+        moves = ["in", "out", "pan_l", "pan_r", "rise", "in"]
+        prev_mv = segs[-1]["move"] if segs else None
+        mv = rng.choice([m for m in moves if m != prev_mv])
+        segs.append({"clip": c, "t0": bounds[i], "t1": bounds[i + 1], "src": round(start, 3),
+                     "move": mv})
     return segs
 
 
@@ -988,8 +990,23 @@ def render(n, cfg, words, segs, total, audio, out_path, stills=False):
         frame = reader.read()
         lt = t - s["t0"]
         dur = s["t1"] - s["t0"]
-        # slow push-in (stronger on long shots) + zoom punch on emphasis words
-        push = (0.07 if dur >= 3.0 else 0.03) * (lt / dur)
+        # a different camera move per shot (push in, pull out, pan, rise) + zoom punch
+        # on emphasis words, so consecutive shots never move the same way
+        pr = lt / dur
+        pe = pr * pr * (3 - 2 * pr)
+        amt = 0.08 if dur >= 3.0 else 0.05
+        mv = s.get("move", "in")
+        ox = oy = 0.0
+        if mv == "in":
+            push = amt * pe
+        elif mv == "out":
+            push = amt * (1 - pe) + 0.01
+        elif mv in ("pan_l", "pan_r"):
+            push = 0.10
+            ox = (1 if mv == "pan_l" else -1) * (pe - 0.5) * 0.85
+        else:  # rise
+            push = 0.09
+            oy = (0.5 - pe) * 0.85
         punch = 0.0
         for pt in punches:
             dt = t - pt
@@ -999,7 +1016,8 @@ def render(n, cfg, words, segs, total, audio, out_path, stills=False):
         im = Image.fromarray(frame)
         if z > 1.001:
             cw, ch = W / z, H / z
-            cx, cy = W / 2, H / 2
+            cx = W / 2 + ox * (W - cw) / 2
+            cy = H / 2 + oy * (H - ch) / 2
             im = im.resize((W, H), Image.LANCZOS,
                            box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2))
         arr = np.asarray(im)

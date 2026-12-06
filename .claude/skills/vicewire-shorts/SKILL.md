@@ -90,6 +90,14 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
    border, then show the user one still per clip.
    - Layout: a 3:4 gameplay slice in the middle with a blurred gameplay fill above and
      below. The user chose this over a full-bleed crop; keep it.
+   - **Variety (the user's rule, Dec 2026).** Looping the same 2–3 clips is "repetitive
+     and boring". Give every video about 6 clips from the pool, a different mix and
+     order per video. Always include the user's latest requested clips, plus other
+     clips from their channel (`yt-dlp --flat-playlist --print "%(title)s|%(url)s"
+     https://www.twitch.tv/thenornirishgamer/clips?filter=clips&range=all`).
+     `make_video.py` reshuffles the clip order every round and gives each shot a
+     different camera move (push in, pull out, pan, rise). Avoid near-identical clips
+     side by side (e.g. two clips of the same red car).
 2. **Story JSON.** Copy `templates/example_story.json` to `scripts/NN.json`. Fields:
    `slug`, `hook`, `banner` (BREAKING / VICEWIRE NEWS), `footage` (clip order),
    `cut_style` (`fast` = 2–3s cuts and reshuffled repeats; `normal` = 3–4.5s),
