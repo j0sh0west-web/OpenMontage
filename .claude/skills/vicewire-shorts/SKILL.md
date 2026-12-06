@@ -83,7 +83,8 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
    python <skill>/grab_source.py URL sources/NN/outlet_quote.png --mode quote --phrase "exact words" --width 440
    ```
    A narrow `--width` (440–520) makes the text big enough to read on a phone. Look at
-   every PNG before using it. Crop away ads, nav clutter and hero images with
+   every PNG before using it. If a headline is cut off, raise `--below`, or for an
+   overflowing hero headline (VGTimes) use a wider `--width` such as 1000. Crop away ads, nav clutter and hero images with
    `"crop": [x0, y0, x1, y1]` in pixels of the PNG.
    - Add `source` pop-ups anchored to the words that mention them:
      ```json
@@ -95,8 +96,10 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
      wording. Then a typographic card (e.g. `quote`) can land on the key phrase itself.
    - Cloud sessions have a network allowlist, and new outlets are usually blocked.
      Request the exact hosts (the site plus its image/CSS CDN) with the environment
-     tools before grabbing. Some sites (TechPowerUp, TweakTown) 403 headless
-     browsers; pick another outlet.
+     tools before grabbing. Some sites block headless browsers: TechPowerUp, TweakTown,
+     TrueAchievements and Quartz (a Cloudflare check). Pick another outlet. These
+     worked in Dec 2026: XDA, Notebookcheck, VICE, GamesRadar+, TheGamer,
+     VGTimes, The Brief, games.gg and IBTimes AU.
    - X/Twitter posts need a logged-in browser. Use an outlet that embeds the post, or
      ask the user for a screenshot. Never fake one.
 4. **Build:** `ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... python <skill>/make_video.py NN --stills`
