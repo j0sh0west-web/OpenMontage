@@ -235,7 +235,11 @@ class ElevenLabsTTS(BaseTool):
         )
         if not text.strip() or len(text) > limit:
             raise ValueError(f"Text must contain 1–{limit} characters for this model")
-        voice_id = inputs.get("voice_id", self.DEFAULT_VOICE_ID)
+        voice_id = (
+            inputs.get("voice_id")
+            or os.environ.get("ELEVENLABS_VOICE_ID")
+            or self.DEFAULT_VOICE_ID
+        )
         model_id = inputs.get("model_id", "eleven_multilingual_v2")
         output_format = inputs.get("output_format", "mp3_44100_128")
         voice_settings = {
