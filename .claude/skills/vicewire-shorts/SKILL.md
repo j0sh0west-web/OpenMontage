@@ -30,6 +30,13 @@ the user over Dec 2026. Follow it for every video unless they say otherwise for 
    Lanczos scaling, x264 `slow` at CRF 16, 256k AAC and -14 LUFS. These are already
    the builder's defaults; don't lower them to save size.
 5. Never print or log API keys.
+6. **Budget mode (the user turned it on Dec 2026, so it's the default).** Keep paid
+   spend minimal. ElevenLabs (Starter plan, 30k chars/month) is the only paid service;
+   everything else stays free and local. Test voice or setting changes on one short
+   line (about 100 chars) before regenerating full scripts. Reuse cached `vo_N.mp3`
+   unless the voice or script actually changed. Never regenerate speculatively. Check
+   the remaining credits (`/v1/user/subscription`) before a batch and say what it
+   will cost. Budget mode never lowers render or export quality.
 
 ## Toolkit (in this skill folder)
 
@@ -93,10 +100,15 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
    - X/Twitter posts need a logged-in browser. Use an outlet that embeds the post, or
      ask the user for a screenshot. Never fake one.
 4. **Build:** `ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... python <skill>/make_video.py NN --stills`
-   - Voice: model `eleven_multilingual_v2`, with stability 0.32, similarity 0.85,
-     style 0.6, speaker boost on, speed 1.08 (excited, upbeat, punchy). The user's
-     cloned voice is "Josh V3" (`iM7jGkvxZORCShlUo7AH`). In cloud sessions, the
-     proxy injects the key, so any dummy value works for `ELEVENLABS_API_KEY`.
+   - Voice: the user is Northern Irish and the narration MUST keep that accent.
+     The first build used high style (0.6) and low stability (0.32), and it came out
+     sounding American, which the user rejected. Use model `eleven_multilingual_v2`
+     with similarity_boost 1.0 (max), stability 0.65, style 0.0, speaker boost on and
+     speed 1.05. The user picked "Irish (Northern)" `LJ2cpjjAPSHwuuni2oCV` (Dec 2026) and wants maximum likeness. Similarity is already maxed, so if it still drifts, the fix is re-cloning from 1–2+ minutes of clean audio of them.
+     The cloned voices are "Josh V3" `iM7jGkvxZORCShlUo7AH` (no accent label),
+     "Josh V2" `0j1iVWPsM0YDdhzKeOKR` (en-irish) and "Irish (Northern)"
+     `LJ2cpjjAPSHwuuni2oCV` (en-irish). In cloud sessions, the proxy injects the key,
+     so any dummy value works for `ELEVENLABS_API_KEY`.
    - Whisper `small.en` gives word timings. Captions use the script's spelling,
      aligned to Whisper's timings.
    - Re-run with `--force-tts` for a new voice take. Cached files live in `build/`.
