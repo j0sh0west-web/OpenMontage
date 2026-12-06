@@ -109,9 +109,11 @@ def tts(text, out_path):
     payload = {
         "text": text,
         "model_id": "eleven_multilingual_v2",
-        # excited / upbeat / punchy: low stability = more expressive, high style
-        "voice_settings": {"stability": 0.32, "similarity_boost": 0.85, "style": 0.6,
-                           "use_speaker_boost": True, "speed": 1.08},
+        # Max similarity keeps the user's Northern Irish accent. High style / low stability
+        # pushed the clone toward a generic American read, so energy comes from the script
+        # and speed instead.
+        "voice_settings": {"stability": 0.65, "similarity_boost": 1.0, "style": 0.0,
+                           "use_speaker_boost": True, "speed": 1.05},
     }
     r = requests.post(url, json=payload, timeout=180,
                       headers={"xi-api-key": key, "accept": "audio/mpeg"})
