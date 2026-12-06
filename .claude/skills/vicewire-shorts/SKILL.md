@@ -75,7 +75,7 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
    `slug`, `hook`, `banner` (BREAKING / VICEWIRE NEWS), `footage` (clip order),
    `cut_style` (`fast` = 2–3s cuts and reshuffled repeats; `normal` = 3–4.5s),
    `emphasis` (words that get a zoom punch), `popups`, `question` (end card),
-   `narration`, `post_caption`, `hashtags` (5), `sources`.
+   `narration`, `tts_text` (narration + v4 audio tags), `post_caption`, `hashtags` (5), `sources`.
 3. **Sources (mandatory).** For each claim the narration attributes to someone, find
    the real coverage (web search) and grab it:
    ```
@@ -100,15 +100,24 @@ Run every tool from the project folder; `make_video.py` reads `./scripts`, `./cl
    - X/Twitter posts need a logged-in browser. Use an outlet that embeds the post, or
      ask the user for a screenshot. Never fake one.
 4. **Build:** `ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... python <skill>/make_video.py NN --stills`
-   - Voice: the user is Northern Irish and the narration MUST keep that accent.
-     The first build used high style (0.6) and low stability (0.32), and it came out
-     sounding American, which the user rejected. Use model `eleven_multilingual_v2`
-     with similarity_boost 1.0 (max), stability 0.65, style 0.0, speaker boost on and
-     speed 1.05. The user picked "Irish (Northern)" `LJ2cpjjAPSHwuuni2oCV` (Dec 2026) and wants maximum likeness. Similarity is already maxed, so if it still drifts, the fix is re-cloning from 1–2+ minutes of clean audio of them.
-     The cloned voices are "Josh V3" `iM7jGkvxZORCShlUo7AH` (no accent label),
-     "Josh V2" `0j1iVWPsM0YDdhzKeOKR` (en-irish) and "Irish (Northern)"
-     `LJ2cpjjAPSHwuuni2oCV` (en-irish). In cloud sessions, the proxy injects the key,
-     so any dummy value works for `ELEVENLABS_API_KEY`.
+   - Voice: the user's "Irish (Northern)" clone `LJ2cpjjAPSHwuuni2oCV`. They are Northern
+     Irish and want the narration full of personality, not flat. The settings below
+     were agreed after A/B tests in Dec 2026; keep them.
+     - Model **`eleven_v4`**, with **stability 0.5** and **similarity_boost 1.0**.
+       v4 has no style, speed or speaker-boost settings.
+     - **Personality comes from audio tags** in the story's `tts_text` field: the same
+       narration, with tags like `[excited]`, `[sarcastic]`, `[conspiratorial]`,
+       `[amused]`, `[confident]` or `[curious]` placed where the delivery should change.
+       Use about one tag per sentence or beat, and stack at most 2. Exclamation marks,
+       "..." and CAPS for emphasis help too.
+     - Captions are built from the clean `narration` field, so tags never show on screen.
+     - What failed: v2 with style 0.6 and stability 0.32 sounded American. v2 with
+       stability 0.65 and style 0 was flat with no personality. v4 at stability 0.35
+       was rejected in favour of 0.5.
+     - If it still sounds unlike them, re-clone from 1–2+ minutes of their own
+       energetic speech, since the current clone has only 2 samples.
+     - In cloud sessions, the proxy injects the key, so any dummy value works for
+       `ELEVENLABS_API_KEY`.
    - Whisper `small.en` gives word timings. Captions use the script's spelling,
      aligned to Whisper's timings.
    - Re-run with `--force-tts` for a new voice take. Cached files live in `build/`.
