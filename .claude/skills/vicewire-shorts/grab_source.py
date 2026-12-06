@@ -23,18 +23,20 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
 
 CLEANUP_JS = r"""
 () => {
-  const kill = s => document.querySelectorAll(s).forEach(e => e.remove());
+  const keep = e => e === document.documentElement || e === document.body ||
+                    e.contains(document.querySelector('h1'));
+  const kill = s => document.querySelectorAll(s).forEach(e => { if (!keep(e)) e.remove(); });
   kill('iframe, [id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i],'
      + '[class*="newsletter" i], [class*="popup" i], [id*="onetrust" i], [class*="ad-" i],'
      + '[class*="ads" i]:not(body):not(html), [id*="ad_" i], [class*="sticky" i], aside');
   for (const e of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(e);
-    if ((cs.position === 'fixed' || cs.position === 'sticky') && e.tagName !== 'HTML') {
+    if ((cs.position === 'fixed' || cs.position === 'sticky') && !keep(e)) {
       e.style.setProperty('display', 'none', 'important');
     }
   }
   document.documentElement.style.overflow = 'auto';
-  document.body.style.overflow = 'auto';
+  if (document.body) document.body.style.overflow = 'auto';
 }
 """
 
