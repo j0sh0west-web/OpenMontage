@@ -10,8 +10,16 @@ the user over Dec 2026. Follow it for every video unless they say otherwise for 
 
 ## Hard rules (the user's standing instructions)
 
-1. **Never post, upload or schedule anything anywhere.** The user approves every video
-   first. Deliver files and stop.
+1. **Never post, upload or schedule anything anywhere** unless the user explicitly
+   approves that specific video for posting. Deliver files and stop. When they do
+   approve one, post it with PostSyncer to exactly the accounts they name. Use their
+   approved caption from `captions.txt`, and schedule it for the time they agree.
+   - Workspaces as of Dec 2026: ViceWire `78577` has Instagram, YouTube and X (no
+     TikTok). TheNIGamer `78422` has Instagram, TikTok, YouTube and X.
+   - Upload files over 95 MB in 20 MB chunks to a `create-media-upload-link` URL.
+     Do this once per workspace, because media is per workspace.
+   - Settings: Instagram `post_type: REELS`; YouTube `video_type: short` with a title of
+     100 characters or less ending "#Shorts"; TikTok `PUBLIC_TO_EVERYONE` + `DIRECT_POST`.
 2. **Every video shows real source screenshots.** Whenever the script references an
    article, legal notice, report, statement or post, show a screen grab of it at the
    moment the narration mentions it. Examples: "the notice mentions a commercial
