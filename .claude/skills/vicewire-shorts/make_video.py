@@ -601,21 +601,21 @@ class Graphics:
                 cur = i
         sprs = [self._cap_word(i, i == cur) for i in g]
         pads = [sp.info["pad"] for sp in sprs]
-        space = 22
+        space = 26
         widths = [sp.width - 2 * p for sp, p in zip(sprs, pads)]
-        total_w = sum(widths) + space * (len(g) - 1)
+        # per-word scale (current word pops), laid out so neighbours never overlap
+        wsc = [1.0 + 0.14 * (1 - ease_out_cubic((t - self.words[i]["s"]) / 0.14))
+               if i == cur else 1.0 for i in g]
+        total_w = sum(w * k for w, k in zip(widths, wsc)) + space * (len(g) - 1)
         fit = min(1.0, 860 / total_w)
         pop = 0.55 + 0.45 * ease_out_back((t - s) / 0.16)
         base_scale = fit * pop
         cy = 1385
         x = SAFE_CX - total_w * base_scale / 2
-        for i, sp, w in zip(g, sprs, widths):
-            sc = base_scale
-            if i == cur:
-                sc *= 1.0 + 0.16 * (1 - ease_out_cubic((t - self.words[i]["s"]) / 0.14))
-            cx = x + w * base_scale / 2
-            place(img, sp, cx, cy, sc)
-            x += (w + space) * base_scale
+        for sp, w, k in zip(sprs, widths, wsc):
+            ww = w * k * base_scale
+            place(img, sp, x + ww / 2, cy, base_scale * k)
+            x += ww + space * base_scale
 
     # -- popups
     def _find(self, phrase):
