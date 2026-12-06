@@ -37,6 +37,17 @@ the user over Dec 2026. Follow it for every video unless they say otherwise for 
    unless the voice or script actually changed. Never regenerate speculatively. Check
    the remaining credits (`/v1/user/subscription`) before a batch and say what it
    will cost. Budget mode never lowers render or export quality.
+7. **Low budget mode (stricter; only when the user says "low budget").**
+   - Set OpenMontage cost governance to a hard cap in `config.yaml`: `budget.mode: cap`,
+     `single_action_approval_usd: 0.50`, `require_approval_for_new_paid_tool: true`.
+     Reject anything over the remaining budget.
+   - Images: free providers only, i.e. `image_selector` with
+     `allowed_providers: ["pexels", "pixabay", "local_diffusion"]`.
+   - Prefer local/free tools for everything else (ffmpeg, local Remotion/HyperFrames
+     renders, faster-whisper, local TTS like piper) before any paid API.
+   - Announce the provider and estimated cost, and get the user's OK before the first
+     paid call of each type.
+   - Still never lower final render/export quality.
 
 ## Toolkit (in this skill folder)
 

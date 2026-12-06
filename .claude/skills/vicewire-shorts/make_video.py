@@ -974,7 +974,7 @@ def render(n, cfg, words, segs, total, audio, out_path, stills=False):
     rng = np.random.default_rng(11)
     seg_i = -1
     reader = None
-    clip_paths = {c: ROOT / "clean" / f"{c}_clean.mp4" for c in "ABC"}
+    clip_paths = {c: ROOT / "clean" / f"{c}_clean.mp4" for c in set(cfg["footage"])}
     for f in range(nframes):
         t = f / FPS
         while seg_i + 1 < len(segs) and t >= segs[seg_i + 1]["t0"] - 1e-6:
