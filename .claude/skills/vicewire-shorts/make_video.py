@@ -106,14 +106,14 @@ def tts(text, out_path):
     if not key or not voice:
         sys.exit("Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID first.")
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128"
+    # Eleven v4 (most emotive; faithful to cloned timbre/cadence). Personality comes from
+    # [audio tags] in tts_text. v4 only takes stability + similarity (no style/speed).
+    # Stability 0.5 = "balanced", picked by the user over 0.35 and v3. Higher stability
+    # (0.65+) made the clone monotone; style 0.6 on v2 made it sound American.
     payload = {
         "text": text,
-        "model_id": "eleven_multilingual_v2",
-        # Max similarity keeps the user's Northern Irish accent. High style / low stability
-        # pushed the clone toward a generic American read, so energy comes from the script
-        # and speed instead.
-        "voice_settings": {"stability": 0.65, "similarity_boost": 1.0, "style": 0.0,
-                           "use_speaker_boost": True, "speed": 1.05},
+        "model_id": "eleven_v4",
+        "voice_settings": {"stability": 0.5, "similarity_boost": 1.0},
     }
     r = requests.post(url, json=payload, timeout=180,
                       headers={"xi-api-key": key, "accept": "audio/mpeg"})
@@ -1089,7 +1089,7 @@ def main():
 
     vo = ROOT / f"vo_{n}.mp3"
     if a.force_tts or not vo.exists():
-        tts(cfg["narration"], vo)
+        tts(cfg.get("tts_text") or cfg["narration"], vo)
     wcache = build / f"vo_{n}_whisper.json"
     if a.force_whisper or a.force_tts or not wcache.exists():
         ww = whisper_words(vo, wcache)
