@@ -1,0 +1,112 @@
+{
+  "slug": "pc",
+  "hook": "GTA 6 PC CONFIRMED?",
+  "banner": "BREAKING",
+  "footage": [
+    "A",
+    "B",
+    "C"
+  ],
+  "cut_style": "fast",
+  "emphasis": [
+    "nuked",
+    "eight",
+    "thousand",
+    "commercial",
+    "selling",
+    "crash",
+    "wiped",
+    "clearly"
+  ],
+  "popups": [
+    {
+      "kind": "stat",
+      "text": "7,900",
+      "sub": "PC PORTS REMOVED",
+      "icon": "x",
+      "at": "nuked",
+      "dur": 1.75
+    },
+    {
+      "kind": "source",
+      "label": "Notebookcheck + XDA",
+      "at": "fan-made",
+      "dur": 2.9,
+      "images": [
+        {
+          "file": "sources/01/nbc_headline.png",
+          "crop": [
+            0,
+            0,
+            960,
+            400
+          ]
+        },
+        {
+          "file": "sources/01/xda_headline.png",
+          "crop": [
+            0,
+            0,
+            1640,
+            672
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "source",
+      "label": "XDA Developers",
+      "at": "small print",
+      "dur": 2.4,
+      "y": 760,
+      "images": [
+        "sources/01/xda_quote.png"
+      ]
+    },
+    {
+      "kind": "quote",
+      "text": "COMMERCIAL RELEASE",
+      "label": "THE SMALL PRINT",
+      "at": "commercial release"
+    },
+    {
+      "kind": "badge",
+      "text": "NO DATE YET",
+      "icon": "calendar",
+      "at": "just not yet"
+    },
+    {
+      "kind": "arrow",
+      "text": "DON'T DOWNLOAD",
+      "at": "touch the dodgy"
+    }
+  ],
+  "question": "When do you reckon we get the PC date?",
+  "narration": "PC players, Take-Two might have just let it slip. They've nuked nearly eight thousand fan-made GTA 6 PC ports off GitHub. Fair enough, that was always coming. But read the small print. The notice mentions a commercial release of the game. That's lawyer-speak for \"we're selling this on PC, just not yet.\" My take? Don't touch the dodgy ports. They crash, they're getting wiped, and the real thing is clearly coming. When do you reckon we get the PC date? Drop it below.",
+  "post_caption": "Take-Two just nuked 7,900 fake GTA 6 PC ports, and the takedown notice says \"commercial release\". PC is coming. When do we get the date? 👇",
+  "hashtags": [
+    "#GTA6",
+    "#GTAVI",
+    "#GTA6PC",
+    "#Rockstar",
+    "#GamingNews"
+  ],
+  "sources": [
+    {
+      "file": "sources/01/nbc_headline.png",
+      "url": "https://www.notebookcheck.net/7-800-GitHub-repos-for-GTA-6-PC-ports-vanish-after-largest-Take-Two-DMCA-takedown-yet.1464613.0.html",
+      "outlet": "Notebookcheck"
+    },
+    {
+      "file": "sources/01/xda_headline.png",
+      "url": "https://www.xda-developers.com/rockstars-biggest-gta-6-dmca-takedown-yet-wipes-7800-pc-ports-off-github/",
+      "outlet": "XDA Developers"
+    },
+    {
+      "file": "sources/01/xda_quote.png",
+      "url": "https://www.xda-developers.com/rockstars-biggest-gta-6-dmca-takedown-yet-wipes-7800-pc-ports-off-github/",
+      "outlet": "XDA Developers",
+      "phrase": "prior to Take-Two's commercial release"
+    }
+  ]
+}
