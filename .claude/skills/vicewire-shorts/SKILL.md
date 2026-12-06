@@ -37,6 +37,20 @@ the user over Dec 2026. Follow it for every video unless they say otherwise for 
    unless the voice or script actually changed. Never regenerate speculatively. Check
    the remaining credits (`/v1/user/subscription`) before a batch and say what it
    will cost. Budget mode never lowers render or export quality.
+7. **Low budget mode (only when the user says "low budget").** A stricter version of
+   Budget mode, which still applies in full. Turn it off when the user says so.
+   - Treat spending as a hard cap: no paid call goes ahead without the user's explicit
+     OK. Before each one, name the provider, the character count and the cost against
+     the credits left. This includes every ElevenLabs TTS call, even a short test line.
+   - No `--force-tts` and no test lines unless the user asks for them. Build on the
+     cached `vo_N.mp3` wherever one exists.
+   - Free and local only for everything else: ffmpeg, local renders, faster-whisper,
+     real source grabs. Never add a paid image, video or music API. If a visual is
+     needed beyond gameplay and real screenshots, use free stock (`pexels`,
+     `pixabay`) or local generation (`local_diffusion`).
+   - If a video can't be finished without spending more, stop and tell the user the
+     cheapest option rather than spending.
+   - Like Budget mode, low budget mode never lowers render or export quality.
 
 ## Toolkit (in this skill folder)
 
