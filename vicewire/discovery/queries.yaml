@@ -37,6 +37,9 @@ categories:
     - Miami marina yachts
     - Miami skyline drone
     - Florida bridge drone sunset
+# FREE-ONLY MODE: paid sources (ScrapeCreators TikTok/Reddit/X/IG, ~$0.001/request)
+# are refused while this is false. Only the owner may flip it.
+allow_paid_sources: false
 # Free / licence-bearing sources get CC-oriented variants of the same terms.
 licensed_suffix: ""   # e.g. "4K" — appended for stock/CC searches
 targets:

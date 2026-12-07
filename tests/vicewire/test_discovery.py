@@ -70,7 +70,7 @@ def test_only_vision_scores_shortlist_and_concepts_safe():
     assert len(a.hooks) == 3 and "Charger" in a.hooks[0] and "vehicle comparison" in a.formats
     md = report.markdown([a, b], "2026-12-07")
     assert a.uid in md and b.uid not in md
-    assert "approve " + a.uid in report.page([a, b], "2026-12-07")
+    assert "approve " + a.uid in report.page([a, b], "2026-12-07", inline_images=False)
 
 
 def test_claims_linter():

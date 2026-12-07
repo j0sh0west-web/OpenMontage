@@ -27,6 +27,7 @@ from . import concepts, report, rights, scoring, sources, store
 from .dedupe import dedupe
 
 QFILE = Path(__file__).with_name("queries.yaml")
+PAID_KINDS = {"scrapecreators"}
 
 
 def _queries(n: int) -> list[tuple[str, str]]:
@@ -77,6 +78,9 @@ def main(argv=None) -> int:
                         break
         print(f"{_merge(found)} new candidates")
     elif ns.cmd == "ingest":
+        if ns.kind in PAID_KINDS and not yaml.safe_load(QFILE.read_text()).get("allow_paid_sources", False):
+            print("REFUSED: paid source disabled (allow_paid_sources: false in queries.yaml). Free sources only.")
+            return 3
         raw = json.loads(Path(ns.file).read_text())
         batches = raw if isinstance(raw, list) and raw and "items" in raw[0] else [raw]
         new = [c for b in batches for c in sources.INGEST[ns.kind](b)]

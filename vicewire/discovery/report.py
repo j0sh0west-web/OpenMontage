@@ -1,7 +1,9 @@
 """Daily shortlist rendering: Markdown (chat) and a phone-friendly HTML page."""
 from __future__ import annotations
 
+import base64
 import html
+import urllib.request
 
 from .models import Candidate
 from .rights import gate
@@ -32,7 +34,19 @@ def markdown(cands: list[Candidate], day: str) -> str:
     return "\n".join(lines)
 
 
-def page(cands: list[Candidate], day: str) -> str:
+def _inline(url: str) -> str:
+    """Artifact pages block remote images: embed the (small) thumbnail as a data URI."""
+    if not url:
+        return ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "VicewireDiscovery/0.1"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return "data:image/jpeg;base64," + base64.b64encode(r.read()[:400_000]).decode()
+    except Exception:
+        return ""
+
+
+def page(cands: list[Candidate], day: str, inline_images: bool = True) -> str:
     e = html.escape
     cards = []
     for i, c in enumerate(ranked(cands), 1):
@@ -42,7 +56,7 @@ def page(cands: list[Candidate], day: str) -> str:
         cards.append(f"""<article class="card">
 <div class="top"><span class="rank">#{i}</span><span class="score">{s.overall}<small>/10</small></span>
 <span class="badge {'ok' if ok else 'no'}">{rc} · {BADGE[rc]}</span></div>
-{f'<img src="{e(c.thumbnail_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">' if c.thumbnail_url else ''}
+{(lambda src: f'<img src="{src}" alt="">' if src else '')(_inline(c.thumbnail_url) if inline_images else e(c.thumbnail_url))}
 <h2><a href="{e(c.url)}" target="_blank" rel="noopener">{e(c.title)}</a></h2>
 <p class="meta">{e(c.creator or 'unknown')} · {e(c.source)} · id <code>{c.uid}</code></p>
 <p class="axes">🚗 {s.vehicle} · 🌴 {s.environment} · 🏛 {s.architecture} · 🕶 {s.character} · 🌅 {s.lighting}</p>
@@ -52,7 +66,7 @@ def page(cands: list[Candidate], day: str) -> str:
 <p class="rights">{'✅' if ok else '⛔'} {e(why)}</p>
 {''.join(f'<p class="flag">⚠️ {e(f)}</p>' for f in c.rights.flags)}
 <p class="act">To proceed, tell Claude: <code>approve {c.uid}</code></p></article>""")
-    body = "\n".join(cards) or "<p>No candidates reached 7/10 today. Quality bar held — nothing padded.</p>"
+    body = "\n".join(cards) or "<p>No candidates reached 7/10 yet. The daily run fills this page; nothing is padded to hit targets.</p>"
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>VICEWIRE Shortlist</title>
 <style>

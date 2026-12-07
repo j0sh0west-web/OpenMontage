@@ -7,7 +7,9 @@ Module: `vicewire/discovery/` (CLI: `python -m vicewire.discovery`). Budget mode
 - Never download, re-upload or publish footage unless `approve` passes the rights gate (classes A–D).
 - E/F items: keep URL + idea only. Publicly viewable ≠ permission. Credit/crop/filters/speed/captions ≠ permission.
 - Never claim a real place/vehicle is officially in GTA VI (the concepts linter enforces this; keep it on for hand-written hooks too).
-- No paid calls without owner OK: ScrapeCreators (TikTok/Reddit/X/IG) costs ~$0.001/request via Composio; say the estimate first.
+- FREE ONLY (owner's standing instruction): never call ScrapeCreators or any priced Composio tool, never generate paid AI media,
+  never buy anything. `allow_paid_sources: false` in queries.yaml; the CLI refuses paid ingests. TikTok/IG/X/Reddit links may
+  only come in as hand-found `manual` links.
 - Do not assume fair use/fair dealing (UK law has no general fair use). Flag it for the owner.
 - No automatic publishing. PostSyncer gets drafts only, after the owner approves.
 
@@ -19,8 +21,7 @@ Module: `vicewire/discovery/` (CLI: `python -m vicewire.discovery`). Budget mode
      with parts `["status","contentDetails"]` for all IDs. Save as
      `{"query","category","data":{"items":[...]},"details":[...]}` in `projects/vicewire-discovery/days/<date>/raw/` and
      `ingest <file> --kind youtube`. The `status.license` field is what turns a YouTube video into class C.
-   - Optional, owner-approved: Composio ScrapeCreators TikTok/Reddit search → `ingest --kind scrapecreators`
-     (add `"platform": "tiktok"|"reddit"` to the saved JSON). Instagram/X links found by hand → `ingest --kind manual`
+   - Disabled (paid): ScrapeCreators. Social links found by hand → `ingest --kind manual`
      with `{"links":[{"url","title","creator","category"}]}`.
 3. `prescore --top 12` (free keyword ranking, dedupe already applied incl. previous days).
 4. Vision pass, cheap first: view the printed thumbnail for each of the top 12 (Read the image URL after saving it to the
@@ -28,7 +29,8 @@ Module: `vicewire/discovery/` (CLI: `python -m vicewire.discovery`). Budget mode
    For cleared A–D footage you may sample real frames with `tools/analysis/frame_sampler.py`.
    Write `{uid: {vehicle, environment, architecture, character, lighting, overall, notes, timestamps, comparison}}`
    and run `score <file>`. Only vision scores can shortlist (overall ≥ 7). Do not inflate scores to hit targets.
-5. `shortlist` → publish `shortlist.html` as an Artifact (same file path each day keeps one URL for the iPhone).
+5. `shortlist` → publish `shortlist.html` to the existing Artifact URL https://claude.ai/artifact/SKdobxR455eanmWMydLZic
+   (read it first, then publish with that `url`; never create a new one). Thumbnails are inlined (artifacts block remote images).
 6. Rights follow-up for top items: open the source page; `verify <uid>` for CC/stock once confirmed;
    for E items with high scores, draft a permission request (do not send without owner OK);
    `grant <uid> <evidence>` when written permission arrives; `reference <uid>` for never-publish.
