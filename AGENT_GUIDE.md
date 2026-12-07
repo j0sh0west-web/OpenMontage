@@ -717,6 +717,7 @@ The `.agents/skills/` directory is large. When you're not coming in through a to
 | How does a tool actually work? | the tool's `usage_location` from the registry |
 | How should this pipeline stage behave? | `skills/pipelines/<pipeline>/...` |
 | What is the checkpoint/review policy? | `skills/meta/` |
+| VICEWIRE daily real-world GTA VI discovery / shortlist / "approve <uid>"? | `skills/vicewire/daily-discovery.md` (module `vicewire/discovery/`) |
 
 ## What Not To Do
 
