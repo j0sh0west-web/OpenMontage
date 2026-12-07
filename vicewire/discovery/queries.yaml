@@ -1,0 +1,48 @@
+# Daily discovery query bank. The runner rotates through these so each day
+# searches a different slice (keeps API quota and token use low).
+# Priority locations first; global terms keep the net wide.
+priority_regions: [Miami, Florida, Los Angeles, Las Vegas, Houston, Atlanta, Dubai, Gold Coast]
+categories:
+  cars:
+    - Dodge Charger police Florida
+    - Dodge Challenger street night
+    - Ford Mustang Miami cruise
+    - Chevrolet Corvette Ocean Drive
+    - modified sports car neon night
+    - lowrider car meet Florida
+    - luxury supercar Miami Beach
+    - police chase dashcam highway
+    - swamp airboat Everglades
+  locations:
+    - Miami street walk 4K
+    - Florida gas station night
+    - palm tree road drive Florida
+    - Florida strip mall
+    - beachfront hotel Miami Beach
+    - roadside motel neon sign
+    - Miami nightclub exterior night
+    - American suburb drive
+    - Overseas Highway Florida Keys drive
+    - neon street night city walk
+  people:
+    - Florida man street interview
+    - Miami beach culture
+    - South Beach nightlife walk
+    - Ocean Drive people watching
+    - spring break Florida crowd
+  architecture:
+    - Art Deco Miami Beach
+    - Miami apartment tower
+    - Miami villa mansion tour
+    - Miami marina yachts
+    - Miami skyline drone
+    - Florida bridge drone sunset
+# FREE-ONLY MODE: paid sources (ScrapeCreators TikTok/Reddit/X/IG, ~$0.001/request)
+# are refused while this is false. Only the owner may flip it.
+allow_paid_sources: false
+# Free / licence-bearing sources get CC-oriented variants of the same terms.
+licensed_suffix: ""   # e.g. "4K" — appended for stock/CC searches
+targets:
+  candidates_per_day: 30
+  shortlist_per_day: 10
+  concepts_per_day: 5
