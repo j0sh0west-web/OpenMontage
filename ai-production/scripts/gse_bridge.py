@@ -118,6 +118,7 @@ def cmd_image(a) -> None:
         if r.get("hash") == h and (ROOT / r["file"]).exists() and not a.force:
             print(f"DUPLICATE (skipped, no cost): {r['file']}")
             return
+    (AP / "prompts").mkdir(parents=True, exist_ok=True)
     (AP / "prompts" / f"{a.name}_{h}.txt").write_text(prompt + "\n")
     data = call_gemini(model, {"contents": [{"parts": [{"text": prompt}]}],
                                "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}})
