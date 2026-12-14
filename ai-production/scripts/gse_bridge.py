@@ -57,8 +57,9 @@ def log_error(msg: str) -> None:
         f.write(f"{now()} {msg}\n")
 
 
-def spent() -> float:
-    return sum(r.get("est_cost_usd", 0) for r in read_jsonl(USAGE))
+def spent(month_only: bool = True) -> float:
+    m = now()[:7]
+    return sum(r.get("est_cost_usd", 0) for r in read_jsonl(USAGE) if not month_only or r["ts"][:7] == m)
 
 
 def call_gemini(model: str, body: dict, retries: int = 4) -> dict:
@@ -162,6 +163,8 @@ def cmd_approve(a) -> None:
     if not src.exists():
         raise SystemExit(f"not found: {src}")
     cat = src.parent.name
+    if cat not in CFG["asset_dirs"]:
+        raise SystemExit(f"approve is for image assets in generated/<category>/; got '{cat}'")
     dest = ROOT / CFG["asset_dirs"][cat] / (a.as_name or src.name)
     if dest.exists():
         bak = AP / "approved" / "backups" / f"{dest.stem}_{int(time.time())}{dest.suffix}"
@@ -178,14 +181,14 @@ def cmd_approve(a) -> None:
 
 def cmd_route(a) -> None:
     route = CFG["routes"].get(a.task, "claude")
-    if CFG["usage_mode"] == "ultra_low" and route == "claude" and a.task not in ("architecture", "critical_debugging"):
+    if CFG["usage_mode"] == "ultra_low" and route == "claude" and a.task not in ("architecture", "critical_debugging", "integration"):
         route = "gemini_text"
     print(route)
 
 
 def cmd_usage(_a) -> None:
     rows = read_jsonl(USAGE)
-    print(f"calls={len(rows)} est_spend=${spent():.3f} budget=${CFG['monthly_budget_usd']} mode={CFG['usage_mode']}")
+    print(f"calls={len(rows)} month_spend=${spent():.3f} total=${spent(False):.3f} budget=${CFG['monthly_budget_usd']} mode={CFG['usage_mode']}")
 
 
 def main() -> None:
