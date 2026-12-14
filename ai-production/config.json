@@ -1,0 +1,33 @@
+{
+  "usage_mode": "ultra_low",
+  "models": {
+    "image": "gemini-2.5-flash-image",
+    "text": "gemini-2.5-flash"
+  },
+  "est_cost_usd": {
+    "gemini-2.5-flash-image": 0.039,
+    "gemini-2.5-flash": 0.002
+  },
+  "monthly_budget_usd": 10.0,
+  "style_prefix": "THE GREAT SPUD ESCAPE game art. Consistent 32-bit pixel-art style, clean outlines, limited palette, transparent-friendly plain background, single subject centered, no text.",
+  "routes": {
+    "artwork": "gemini_image",
+    "boilerplate": "gemini_text",
+    "docs": "gemini_text",
+    "tests": "gemini_text",
+    "config": "gemini_text",
+    "architecture": "claude",
+    "critical_debugging": "claude",
+    "integration": "claude",
+    "testing_run": "local_script",
+    "asset_processing": "local_script"
+  },
+  "asset_dirs": {
+    "sprites": "assets/sprites",
+    "characters": "assets/characters",
+    "enemies": "assets/enemies",
+    "environments": "assets/environments",
+    "backgrounds": "assets/backgrounds",
+    "effects": "assets/effects"
+  }
+}
